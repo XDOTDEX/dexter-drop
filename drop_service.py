@@ -166,10 +166,10 @@ The file uploads in original quality, and the link + file auto-delete when time 
 <button id="ubtn">⬆️ Upload &amp; get share link</button>
 <button id="btn" style="background:linear-gradient(90deg,#0891b2,#6366f1)">Generate upload link to share</button>
 <label style="margin-top:22px">…or paste a file link (Google Drive share / direct link)</label>
-<input type="text" id="remote" placeholder="https://drive.google.com/file/d/…/view" style="width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px">
+<div style="display:flex;gap:8px"><input type="text" id="remote" placeholder="https://drive.google.com/file/d/…/view" style="flex:1;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px"><button type="button" class="pasteBtn" data-target="remote" title="Paste from clipboard" style="width:auto;margin:0;padding:0 16px;border-radius:13px;background:rgba(255,255,255,.14);font-size:18px">📋</button></div>
 <button id="rbtn" style="background:linear-gradient(90deg,#db2777,#f59e0b)">Fetch file to my server</button>
 <label style="margin-top:22px">🔗 Link shortener — paste a long link</label>
-<input type="text" id="longurl" placeholder="https://example.com/very/long/link…" style="width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px">
+<div style="display:flex;gap:8px"><input type="text" id="longurl" placeholder="https://example.com/very/long/link…" style="flex:1;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px"><button type="button" class="pasteBtn" data-target="longurl" title="Paste from clipboard" style="width:auto;margin:0;padding:0 16px;border-radius:13px;background:rgba(255,255,255,.14);font-size:18px">📋</button></div>
 <input type="text" id="alias" placeholder="Custom name (optional) — e.g. dexbrowser" style="width:100%;margin-top:10px;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px">
 <button id="sbtn" style="background:linear-gradient(90deg,#059669,#22d3ee)">✂️ Shorten link</button>
 <div class="linkbox" id="box"></div><p class="msg" id="msg"></p>
@@ -237,6 +237,12 @@ rbtn.onclick=async()=>{const link=document.getElementById('remote').value.trim()
  box.style.display='block';box.innerHTML='⬇️ Your server link:<br><a href="'+d.url+'">'+d.url+'</a>';
  msg.className='msg ok';celebrate();msg.textContent='✅ Done: '+d.name+' ('+Math.round(d.size/1048576)+' MB). Expires '+new Date(d.exp*1000).toLocaleString()+', then auto-deletes.';
  }catch(e){msg.className='msg err';msg.textContent='❌ '+e.message}rbtn.disabled=false};
+document.querySelectorAll('.pasteBtn').forEach(b=>b.onclick=async()=>{
+ const inp=document.getElementById(b.dataset.target);
+ try{const t=await navigator.clipboard.readText();
+  if(t){inp.value=t.trim();msg.className='msg ok';msg.textContent='📋 Pasted from clipboard.'}
+  else{msg.className='msg err';msg.textContent='Clipboard is empty — copy a link first.'}
+ }catch(e){inp.focus();msg.className='msg err';msg.textContent='Allow clipboard access when the browser asks, or long-press the box and tap Paste.'}});
 const sbtn=document.getElementById('sbtn');
 sbtn.onclick=async()=>{const link=document.getElementById('longurl').value.trim();
  if(!link){msg.className='msg err';msg.textContent='Paste a link first.';return}
