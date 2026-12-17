@@ -177,6 +177,17 @@ The file uploads in original quality, and the link + file auto-delete when time 
 <a href="https://github.com/XDOTDEX/dexter-drop" target="_blank">💻 GitHub repo</a> &nbsp;·&nbsp;
 <a href="https://github.com/XDOTDEX" target="_blank">👤 GitHub profile</a> &nbsp;·&nbsp; <a href="/drop/privacy">🔒 Privacy Policy</a>
 </div>
+<div class="meta" style="margin-top:18px"><b>💬 Send feedback</b></div>
+<input type="text" id="fbName" placeholder="Your name / Telegram username (optional)" style="width:100%;padding:12px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:14px;margin-top:8px">
+<textarea id="fbText" rows="3" placeholder="Write your feedback, bug report or feature idea…" style="width:100%;padding:12px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:14px;margin-top:8px"></textarea>
+<button id="fbBtn" style="background:linear-gradient(90deg,#0891b2,#22d3ee)">📨 Send feedback</button>
+<script>document.getElementById('fbBtn').onclick=async()=>{const t=document.getElementById('fbText').value.trim();
+if(!t){msg.className='msg err';msg.textContent='Write something first.';return}
+const b=document.getElementById('fbBtn');b.disabled=true;
+try{const r=await fetch('/drop/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('fbName').value.trim(),text:t})});
+const d=await r.json();if(!d.ok)throw new Error(d.message||'Failed');
+document.getElementById('fbText').value='';celebrate();msg.className='msg ok';msg.textContent='✅ Feedback sent — thank you!';
+}catch(e){msg.className='msg err';msg.textContent='❌ '+e.message}b.disabled=false};</script>
 <script>
 const btn=document.getElementById('btn'),box=document.getElementById('box'),msg=document.getElementById('msg');
 btn.onclick=async()=>{btn.disabled=true;msg.textContent='Creating…';
@@ -336,6 +347,30 @@ def handle(h):
     if path.rstrip("/") == "/drop/privacy" and h.command == "GET":
         _html(h, 200, PRIVACY_PAGE); return True
     # admin
+
+    if path.rstrip("/") == "/drop/feedback" and h.command == "POST":
+        try:
+            body = json.loads(h.rfile.read(min(int(h.headers.get("Content-Length",0)),8192)) or b"{}")
+            text = str(body.get("text","")).strip()[:2000]
+            name = str(body.get("name","")).strip()[:100]
+        except Exception:
+            _json(h,400,{"ok":False,"message":"Bad request"}); return True
+        if not text:
+            _json(h,400,{"ok":False,"message":"Write something first"}); return True
+        try:
+            with open("/home/ubuntu/drop-feedback.log","a") as fh:
+                fh.write(json.dumps({"t":int(time.time()),"name":name,"text":text})+"\n")
+        except Exception: pass
+        try:
+            tok=""
+            for line in open("/home/ubuntu/bots/usernamexfather-bot/.env"):
+                if line.strip().startswith("BOT_TOKEN="):
+                    tok=line.strip().split("=",1)[1].strip().strip("\"'")
+            payload=json.dumps({"chat_id":5855933091,"text":"💬 Dexter Drop feedback"+(f" from {name}" if name else "")+"\n\n"+text}).encode()
+            req=urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendMessage",data=payload,headers={"Content-Type":"application/json"})
+            urllib.request.urlopen(req,timeout=15).read()
+        except Exception: pass
+        _json(h,200,{"ok":True}); return True
     if path.rstrip("/") in ("/drop-admin", f"/drop-admin-{ADMIN}"):
         if h.command == "GET": _html(h, 200, ADMIN_PAGE)
         else: _json(h, 405, {"ok": False, "message": "Method not allowed"})
