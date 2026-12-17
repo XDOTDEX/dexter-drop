@@ -135,16 +135,16 @@ def page(title, inner, music=True):
 <meta name="robots" content="noindex,nofollow"><title>{title}</title><style>{CSS}</style></head>
 <body><video id="bg" autoplay muted loop playsinline src="/drop-bg.mp4" onerror="this.remove()"></video>
 <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="stars"></div>
+<button id="musicBtn" title="Music" style="position:fixed;top:14px;right:14px;z-index:50;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);box-shadow:none;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center">🎵</button>
 <div class="card">{inner}
-<button id="musicBtn" style="background:rgba(255,255,255,.1);box-shadow:none;font-size:14px">🎵 Play background music</button>
 <audio id="music" loop src="/drop-music.mp3"></audio></div>
 <script>const mb=document.getElementById('musicBtn'),mu=document.getElementById('music');
-mb.onclick=()=>{{if(mu.paused){{mu.play();mb.textContent='⏸ Pause music'}}else{{mu.pause();mb.textContent='🎵 Play background music'}}}};
+mb.onclick=()=>{{if(mu.paused){{mu.play();mb.textContent='⏸'}}else{{mu.pause();mb.textContent='🎵'}}}};
 mu.onerror=()=>mb.style.display='none';
-mu.play().then(()=>{{mb.textContent='⏸ Pause music'}}).catch(()=>{{}});
+mu.play().then(()=>{{mb.textContent='⏸'}}).catch(()=>{{}});
 document.addEventListener('pointerdown',function firstTap(e){{
  if(e.target===mb)return;
- if(mu.paused){{mu.play().then(()=>{{mb.textContent='⏸ Pause music'}}).catch(()=>{{}})}}
+ if(mu.paused){{mu.play().then(()=>{{mb.textContent='⏸'}}).catch(()=>{{}})}}
  document.removeEventListener('pointerdown',firstTap);
 }},{{once:false}});</script>{ANIM_JS}</body></html>"""
     if not music:
