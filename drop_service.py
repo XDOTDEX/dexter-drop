@@ -175,7 +175,7 @@ The file uploads in original quality, and the link + file auto-delete when time 
 🔒 Optional password &nbsp;·&nbsp; 🎬 Stream + download<br>
 ⏳ Auto-delete at expiry &nbsp;·&nbsp; 📦 Up to 4 GB<br>
 <a href="https://github.com/XDOTDEX/dexter-drop" target="_blank">💻 GitHub repo</a> &nbsp;·&nbsp;
-<a href="https://github.com/XDOTDEX" target="_blank">👤 GitHub profile</a>
+<a href="https://github.com/XDOTDEX" target="_blank">👤 GitHub profile</a> &nbsp;·&nbsp; <a href="/drop/privacy">🔒 Privacy Policy</a>
 </div>
 <script>
 const btn=document.getElementById('btn'),box=document.getElementById('box'),msg=document.getElementById('msg');
@@ -233,6 +233,22 @@ rbtn.onclick=async()=>{const link=document.getElementById('remote').value.trim()
  msg.className='msg ok';celebrate();msg.textContent='✅ Done: '+d.name+' ('+Math.round(d.size/1048576)+' MB). Expires '+new Date(d.exp*1000).toLocaleString()+', then auto-deletes.';
  }catch(e){msg.className='msg err';msg.textContent='❌ '+e.message}rbtn.disabled=false};
 </script>""")
+
+
+PRIVACY_PAGE = page("Dexter Drop — Privacy Policy", """
+<h1>🔒 Privacy <span class="grad">Policy</span></h1>
+<p class="sub">Dexter Drop is a temporary file-sharing service. Your files are yours — we do not want them, we do not keep them, and we do not look at them.</p>
+<div class="meta" style="line-height:1.9;font-size:14px">
+<b>⏳ Everything auto-expires.</b> Every link and every file is deleted automatically when the time you chose ends — 1 hour, 6 hours, 24 hours, 3 days or 7 days. After that, the file is gone from our server for good.<br><br>
+<b>🗑️ Why would we keep your files?</b> We have no reason to store anyone's personal files on our server. This site exists only to move a file from one phone to another. Keeping files longer would only waste our storage — so the system deletes them on time, every time.<br><br>
+<b>👀 We do not access your files.</b> Files are stored only so your link can stream or download them. Nobody opens, copies, shares or sells your files.<br><br>
+<b>🔑 Your link is your key.</b> Anyone who has your link can open the file until it expires, so share it only with people you trust. For extra safety, set a password when you upload — then the link asks for the password first.<br><br>
+<b>📝 No accounts, no tracking.</b> There is no sign-up and no personal profile. We do not collect your name, email or phone number to use this service.<br><br>
+<b>⚠️ Your responsibility.</b> Only upload files you have the right to share. Do not use this service for anything illegal.<br><br>
+Questions? Contact <a href="https://t.me/xdotdexter" target="_blank">@xdotdexter</a> on Telegram.
+</div>
+<p class="meta" style="margin-top:18px"><a href="/drop-admin/">⬅️ Back to Dexter Drop</a></p>
+""", music=False)
 
 def upload_page(tok, exp):
     return page("Dexter Drop — Upload", f"""
@@ -317,6 +333,8 @@ def handle(h):
         return False
     cleanup()
     q = parse_qs(u.query)
+    if path.rstrip("/") == "/drop/privacy" and h.command == "GET":
+        _html(h, 200, PRIVACY_PAGE); return True
     # admin
     if path.rstrip("/") in ("/drop-admin", f"/drop-admin-{ADMIN}"):
         if h.command == "GET": _html(h, 200, ADMIN_PAGE)
