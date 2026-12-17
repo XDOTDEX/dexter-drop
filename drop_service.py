@@ -177,17 +177,7 @@ The file uploads in original quality, and the link + file auto-delete when time 
 <a href="https://github.com/XDOTDEX/dexter-drop" target="_blank">💻 GitHub repo</a> &nbsp;·&nbsp;
 <a href="https://github.com/XDOTDEX" target="_blank">👤 GitHub profile</a> &nbsp;·&nbsp; <a href="/drop/privacy">🔒 Privacy Policy</a>
 </div>
-<div class="meta" style="margin-top:18px"><b>💬 Send feedback</b></div>
-<input type="text" id="fbName" placeholder="Your name / Telegram username (optional)" style="width:100%;padding:12px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:14px;margin-top:8px">
-<textarea id="fbText" rows="3" placeholder="Write your feedback, bug report or feature idea…" style="width:100%;padding:12px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:14px;margin-top:8px"></textarea>
-<button id="fbBtn" style="background:linear-gradient(90deg,#0891b2,#22d3ee)">📨 Send feedback</button>
-<script>document.getElementById('fbBtn').onclick=async()=>{const t=document.getElementById('fbText').value.trim();
-if(!t){msg.className='msg err';msg.textContent='Write something first.';return}
-const b=document.getElementById('fbBtn');b.disabled=true;
-try{const r=await fetch('/drop/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('fbName').value.trim(),text:t})});
-const d=await r.json();if(!d.ok)throw new Error(d.message||'Failed');
-document.getElementById('fbText').value='';celebrate();msg.className='msg ok';msg.textContent='✅ Feedback sent — thank you!';
-}catch(e){msg.className='msg err';msg.textContent='❌ '+e.message}b.disabled=false};</script>
+<div class="meta" style="margin-top:18px"><a href="/drop/feedback">💬 Send feedback</a></div>
 <script>
 const btn=document.getElementById('btn'),box=document.getElementById('box'),msg=document.getElementById('msg');
 btn.onclick=async()=>{btn.disabled=true;msg.textContent='Creating…';
@@ -259,6 +249,29 @@ PRIVACY_PAGE = page("Dexter Drop — Privacy Policy", """
 Questions? Contact <a href="https://t.me/xdotdexter" target="_blank">@xdotdexter</a> on Telegram.
 </div>
 <p class="meta" style="margin-top:18px"><a href="/drop-admin/">⬅️ Back to Dexter Drop</a></p>
+""", music=False)
+
+
+FEEDBACK_PAGE = page("Dexter Drop — Feedback", """
+<h1>💬 Send <span class="grad">Feedback</span></h1>
+<p class="sub">Bug report, feature idea or anything about Dexter Drop — write it here. You can attach a photo from your phone, or paste a video link in the text. Video files cannot be attached.</p>
+<label>Your name / Telegram username (optional)</label>
+<input type="text" id="fbName" placeholder="e.g. @yourusername" style="width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px">
+<label>Your feedback</label>
+<textarea id="fbText" rows="5" placeholder="Write your feedback… (you can paste a video link here)" style="width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px"></textarea>
+<label>📷 Attach a photo (optional — photos only, no video)</label>
+<input type="file" id="fbPhoto" accept="image/*" style="width:100%;padding:13px;border-radius:13px;border:1px dashed rgba(255,255,255,.3);background:rgba(5,8,18,.5);color:#f2f5ff;font-size:15px">
+<button id="fbBtn">📨 Send feedback</button>
+<p class="msg" id="msg"></p>
+<p class="meta"><a href="/drop-admin/">⬅️ Back to Dexter Drop</a> · <a href="/drop/privacy">🔒 Privacy Policy</a></p>
+<script>const msg=document.getElementById('msg');
+const fbPhotoData=()=>new Promise(res=>{const f=document.getElementById('fbPhoto').files[0];if(!f)return res('');if(f.size>5*1024*1024)return res('TOO_BIG');const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(f)});
+document.getElementById('fbBtn').onclick=async()=>{const t=document.getElementById('fbText').value.trim();
+const b=document.getElementById('fbBtn');b.disabled=true;
+try{const r=await fetch('/drop/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('fbName').value.trim(),text:t,photo:await fbPhotoData()})});
+const d=await r.json();if(!d.ok)throw new Error(d.message||'Failed');
+document.getElementById('fbText').value='';document.getElementById('fbPhoto').value='';celebrate();msg.className='msg ok';msg.textContent='✅ Feedback sent — thank you!';
+}catch(e){msg.className='msg err';msg.textContent='❌ '+e.message}b.disabled=false};</script>
 """, music=False)
 
 def upload_page(tok, exp):
@@ -348,14 +361,19 @@ def handle(h):
         _html(h, 200, PRIVACY_PAGE); return True
     # admin
 
+    if path.rstrip("/") == "/drop/feedback" and h.command == "GET":
+        _html(h, 200, FEEDBACK_PAGE); return True
     if path.rstrip("/") == "/drop/feedback" and h.command == "POST":
         try:
-            body = json.loads(h.rfile.read(min(int(h.headers.get("Content-Length",0)),8192)) or b"{}")
+            body = json.loads(h.rfile.read(min(int(h.headers.get("Content-Length",0)),8*1024*1024)) or b"{}")
             text = str(body.get("text","")).strip()[:2000]
             name = str(body.get("name","")).strip()[:100]
+            photo = str(body.get("photo",""))
         except Exception:
             _json(h,400,{"ok":False,"message":"Bad request"}); return True
-        if not text:
+        if photo == "TOO_BIG":
+            _json(h,400,{"ok":False,"message":"Photo is over 5 MB — choose a smaller photo"}); return True
+        if not text and not photo.startswith("data:image/"):
             _json(h,400,{"ok":False,"message":"Write something first"}); return True
         try:
             with open("/home/ubuntu/drop-feedback.log","a") as fh:
@@ -366,9 +384,20 @@ def handle(h):
             for line in open("/home/ubuntu/bots/usernamexfather-bot/.env"):
                 if line.strip().startswith("BOT_TOKEN="):
                     tok=line.strip().split("=",1)[1].strip().strip("\"'")
-            payload=json.dumps({"chat_id":5855933091,"text":"💬 Dexter Drop feedback"+(f" from {name}" if name else "")+"\n\n"+text}).encode()
-            req=urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendMessage",data=payload,headers={"Content-Type":"application/json"})
-            urllib.request.urlopen(req,timeout=15).read()
+            caption="💬 Dexter Drop feedback"+(f" from {name}" if name else "")+("\n\n"+text if text else "")
+            if photo.startswith("data:image/"):
+                import base64 as _b64
+                raw=_b64.b64decode(photo.split(",",1)[1])
+                boundary="----dropfb"+secrets.token_hex(8)
+                parts=[]
+                for k,v in (("chat_id","5855933091"),("caption",caption[:1000])):
+                    parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+                parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"feedback.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".encode()+raw+f"\r\n--{boundary}--\r\n".encode())
+                req=urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendPhoto",data=b"".join(parts),headers={"Content-Type":f"multipart/form-data; boundary={boundary}"})
+            else:
+                payload=json.dumps({"chat_id":5855933091,"text":caption}).encode()
+                req=urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendMessage",data=payload,headers={"Content-Type":"application/json"})
+            urllib.request.urlopen(req,timeout=30).read()
         except Exception: pass
         _json(h,200,{"ok":True}); return True
     if path.rstrip("/") in ("/drop-admin", f"/drop-admin-{ADMIN}"):

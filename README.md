@@ -33,3 +33,7 @@ Premium expiring upload links on my own server — upload a file, share one link
 🔒 **Full policy:** https://dexterbots.eu.cc/drop/privacy
 
 Dexter Drop is a temporary file-sharing service. Your files are yours — we do not want them, we do not keep them, and we do not look at them. Every link and every file **auto-expires and is deleted** when the chosen time ends. Why would we keep your files on our server? We have no reason to — this site only moves a file from one phone to another, and keeping files longer would only waste storage. No accounts, no sign-up, no personal data collected. Your link is your key: share it only with people you trust, and set a password at upload for extra safety.
+
+## Feedback
+
+💬 **Feedback page:** https://dexterbots.eu.cc/drop/feedback — write feedback, attach a photo from your phone, or paste a video link. Video files cannot be attached.
