@@ -37,3 +37,12 @@ Dexter Drop is a temporary file-sharing service. Your files are yours — we do 
 ## Feedback
 
 💬 **Feedback page:** https://dexterbots.eu.cc/drop/feedback — write feedback, attach a photo from your phone, or paste a video link. Video files cannot be attached.
+
+## Keywords
+
+Dexter Drop is a free temporary file sharing and file upload service with
+no login and no sign-up: direct upload, direct download links, expiring
+links with auto-delete, resumable chunked upload for large files up to
+4 GB, original quality with no compression, optional password protection,
+and instant video streaming. Share files anonymously — a simple
+WeTransfer alternative you can self-host, written in Python.
