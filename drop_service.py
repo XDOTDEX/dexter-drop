@@ -246,7 +246,7 @@ PRIVACY_PAGE = page("Dexter Drop — Privacy Policy", """
 <b>🔑 Your link is your key.</b> Anyone who has your link can open the file until it expires, so share it only with people you trust. For extra safety, set a password when you upload — then the link asks for the password first.<br><br>
 <b>📝 No accounts, no tracking.</b> There is no sign-up and no personal profile. We do not collect your name, email or phone number to use this service.<br><br>
 <b>⚠️ Your responsibility.</b> Only upload files you have the right to share. Do not use this service for anything illegal.<br><br>
-Questions? Contact <a href="https://t.me/xdotdexter" target="_blank">@xdotdexter</a> on Telegram.
+Questions? Use the <a href="/drop/feedback">feedback page</a>, or reach us on Telegram: <a href="https://t.me/DexterBotsHub" target="_blank">@DexterBotsHub</a>.
 </div>
 <p class="meta" style="margin-top:18px"><a href="/drop-admin/">⬅️ Back to Dexter Drop</a></p>
 """, music=False)
