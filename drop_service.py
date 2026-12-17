@@ -168,6 +168,10 @@ The file uploads in original quality, and the link + file auto-delete when time 
 <label style="margin-top:22px">…or paste a file link (Google Drive share / direct link)</label>
 <input type="text" id="remote" placeholder="https://drive.google.com/file/d/…/view" style="width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px">
 <button id="rbtn" style="background:linear-gradient(90deg,#db2777,#f59e0b)">Fetch file to my server</button>
+<label style="margin-top:22px">🔗 Link shortener — paste a long link</label>
+<input type="text" id="longurl" placeholder="https://example.com/very/long/link…" style="width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px">
+<input type="text" id="alias" placeholder="Custom name (optional) — e.g. dexbrowser" style="width:100%;margin-top:10px;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(5,8,18,.65);color:#f2f5ff;font-size:15px">
+<button id="sbtn" style="background:linear-gradient(90deg,#059669,#22d3ee)">✂️ Shorten link</button>
 <div class="linkbox" id="box"></div><p class="msg" id="msg"></p>
 <div class="meta" style="margin-top:22px;line-height:1.9">
 <b>✨ Features</b><br>
@@ -233,6 +237,16 @@ rbtn.onclick=async()=>{const link=document.getElementById('remote').value.trim()
  box.style.display='block';box.innerHTML='⬇️ Your server link:<br><a href="'+d.url+'">'+d.url+'</a>';
  msg.className='msg ok';celebrate();msg.textContent='✅ Done: '+d.name+' ('+Math.round(d.size/1048576)+' MB). Expires '+new Date(d.exp*1000).toLocaleString()+', then auto-deletes.';
  }catch(e){msg.className='msg err';msg.textContent='❌ '+e.message}rbtn.disabled=false};
+const sbtn=document.getElementById('sbtn');
+sbtn.onclick=async()=>{const link=document.getElementById('longurl').value.trim();
+ if(!link){msg.className='msg err';msg.textContent='Paste a link first.';return}
+ sbtn.disabled=true;msg.className='msg';msg.textContent='Shortening…';
+ try{const r=await fetch('/drop/shorten',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({url:link,alias:document.getElementById('alias').value.trim()})});
+ const d=await r.json();if(!d.ok)throw new Error(d.message||'Failed');
+ box.style.display='block';box.innerHTML='🔗 Short link:<br><a href="'+d.url+'">'+d.url+'</a>';
+ msg.className='msg ok';celebrate();msg.innerHTML='✅ Short link ready — copy and share it anywhere.<br>📊 Clicks: 0 · Unique IPs: 0 — check anytime: <a href="/drop/short-stats?code='+d.code+'" target="_blank">stats</a>';
+ }catch(e){msg.className='msg err';msg.textContent='❌ '+e.message}sbtn.disabled=false};
 </script>""")
 
 
@@ -350,13 +364,68 @@ def _finish(h, tid, exp, name, size, total, parts, d, m):
     _json(h, 200, {"ok": True, "done": True, "name": name, "size": size, "url": url}); return True
 
 
+LINKS_FILE = "/home/ubuntu/shortlinks.json" if os.path.isdir("/home/ubuntu") else os.path.join(os.path.dirname(os.path.abspath(__file__)), "shortlinks.json")
+
+def _load_links():
+    try:
+        with open(LINKS_FILE) as f: return json.load(f)
+    except Exception:
+        return {}
+
+def _save_links(links):
+    tmp = LINKS_FILE + ".tmp"
+    with open(tmp, "w") as f: json.dump(links, f)
+    os.replace(tmp, LINKS_FILE)
+
+
 def handle(h):
     """Return True if this request belongs to Drop."""
     u = urlparse(h.path); path = u.path
-    if not (path.startswith("/drop/") or path.startswith("/drop-admin")):
+    if not (path.startswith("/drop/") or path.startswith("/drop-admin") or path.startswith("/s/")):
         return False
     cleanup()
     q = parse_qs(u.query)
+    if path == "/drop/short-stats" and h.command == "GET":
+        code = q.get("code",[""])[0]
+        ent = _load_links().get(code)
+        if not ent:
+            _json(h,404,{"ok":False,"message":"Link not found"}); return True
+        _json(h,200,{"ok":True,"code":code,"url":ent["url"],"clicks":ent.get("clicks",0),"unique_ips":len(ent.get("ips",[]))}); return True
+    if path.startswith("/s/") and h.command == "GET":
+        code = path[3:].strip("/")
+        links = _load_links()
+        ent = links.get(code)
+        if not ent:
+            _html(h, 404, page("Link not found", "<h1>🔗 Link not found</h1><p class=\"sub\">This short link does not exist.</p>", music=False)); return True
+        ent["clicks"] = ent.get("clicks", 0) + 1
+        ip = h.headers.get("CF-Connecting-IP") or (h.headers.get("X-Forwarded-For","").split(",")[0].strip()) or h.client_address[0]
+        ips = ent.setdefault("ips", [])
+        if ip and ip not in ips: ips.append(ip)
+        _save_links(links)
+        h.send_response(302); h.send_header("Location", ent["url"]); h.end_headers(); return True
+    if path == "/drop/shorten" and h.command == "POST":
+        try:
+            body = json.loads(h.rfile.read(min(int(h.headers.get("Content-Length",0)),65536)) or b"{}")
+            url = str(body.get("url","")).strip()
+            alias = re.sub(r"[^A-Za-z0-9_-]", "", str(body.get("alias","")).strip())[:40]
+        except Exception:
+            _json(h,400,{"ok":False,"message":"Bad request"}); return True
+        u2 = urlparse(url)
+        if u2.scheme not in ("http","https") or not u2.hostname:
+            _json(h,400,{"ok":False,"message":"Paste a valid https:// link"}); return True
+        links = _load_links()
+        if alias:
+            if alias in links:
+                _json(h,400,{"ok":False,"message":"That name is already taken — try another"}); return True
+            code = alias
+        else:
+            code = secrets.token_urlsafe(5).replace("-","").replace("_","")[:6]
+            while code in links:
+                code = secrets.token_urlsafe(5).replace("-","").replace("_","")[:6]
+        links[code] = {"url": url, "clicks": 0, "created": int(time.time())}
+        _save_links(links)
+        host = h.headers.get("Host", "dexterbots.eu.cc")
+        _json(h,200,{"ok":True,"url":f"https://{host}/s/{code}","code":code}); return True
     if path.rstrip("/") == "/drop/privacy" and h.command == "GET":
         _html(h, 200, PRIVACY_PAGE); return True
     # admin
